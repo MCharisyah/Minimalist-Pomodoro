@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pomodoro Timer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wrap {
+      width: 360px;
+      padding: 2rem 1.5rem 2.5rem;
+      background: #ffffff;
+      border-radius: 20px;
+      border: 1px solid #e4e2da;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 500;
+      color: #888780;
+      letter-spacing: 0.5px;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Mode tabs */
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      background: #f0ede8;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 2rem;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      color: #888780;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: #1a1a1a;
+      border: 1px solid #d3d1c7;
+    }
+
+    /* Clock ring */
+    .clock-ring {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 2rem;
+      position: relative;
+      width: 220px;
+      height: 220px;
+    }
+
+    .clock-ring svg {
+      position: absolute;
+      top: 0; left: 0;
+      transform: rotate(-90deg);
+    }
+
+    .track {
+      fill: none;
+      stroke: #e4e2da;
+      stroke-width: 6;
+    }
+
+    .progress {
+      fill: none;
+      stroke-width: 6;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s linear, stroke 0.3s;
+    }
+
+    .clock-center {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .time-display {
+      font-size: 52px;
+      font-weight: 500;
+      letter-spacing: -2px;
+      color: #1a1a1a;
+      line-height: 1;
+    }
+
+    .session-label {
+      font-size: 13px;
+      color: #888780;
+      margin-top: 6px;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid #d3d1c7;
+      background: transparent;
+      color: #888780;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.15s;
+    }
+
+    .btn-icon:hover {
+      background: #f0ede8;
+      color: #1a1a1a;
+    }
+
+    .btn-start {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: none;
+      background: #534AB7;
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .btn-start:hover { opacity: 0.9; }
+    .btn-start:active { transform: scale(0.96); }
+
+    /* Pomo dots */
+    .pomos {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    .pomo-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #d3d1c7;
+      transition: background 0.3s;
+    }
+
+    .pomo-dot.done { background: #534AB7; }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: #f5f4f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #888780;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 500;
+      color: #1a1a1a;
+    }
+
+    /* Dark mode */
+    @media (prefers-color-scheme: dark) {
+      body { background: #1c1b18; color: #f0ede8; }
+      .wrap { background: #26251f; border-color: #3a3930; }
+      h1 { color: #888780; }
+      .mode-tabs { background: #1c1b18; }
+      .mode-btn { color: #888780; }
+      .mode-btn.active { background: #333028; color: #f0ede8; border-color: #4a4940; }
+      .track { stroke: #3a3930; }
+      .time-display { color: #f0ede8; }
+      .btn-icon { border-color: #4a4940; color: #888780; }
+      .btn-icon:hover { background: #333028; color: #f0ede8; }
+      .pomo-dot { background: #4a4940; }
+      .stat-card { background: #1c1b18; }
+      .stat-value { color: #f0ede8; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>🍅 pomodoro</h1>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" onclick="setMode('pomodoro')" id="tab-pomodoro">Pomodoro</button>
+    <button class="mode-btn" onclick="setMode('short')" id="tab-short">Short break</button>
+    <button class="mode-btn" onclick="setMode('long')" id="tab-long">Long break</button>
+  </div>
+
+  <div class="clock-ring">
+    <svg width="220" height="220" viewBox="0 0 220 220" aria-hidden="true">
+      <circle class="track" cx="110" cy="110" r="100"/>
+      <circle class="progress" id="ring" cx="110" cy="110" r="100"
+        stroke="#534AB7"
+        stroke-dasharray="628.3"
+        stroke-dashoffset="0"/>
+    </svg>
+    <div class="clock-center">
+      <div class="time-display" id="time-display">25:00</div>
+      <div class="session-label" id="session-label">Focus time</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-icon" onclick="resetTimer()" title="Reset" aria-label="Reset timer">
+      <i class="ti ti-refresh" aria-hidden="true"></i>
+    </button>
+    <button class="btn-start" onclick="toggleTimer()" id="btn-start" aria-label="Start timer">
+      <i class="ti ti-player-play" id="play-icon" aria-hidden="true"></i>
+    </button>
+    <button class="btn-icon" onclick="skipSession()" title="Skip" aria-label="Skip session">
+      <i class="ti ti-player-skip-forward" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="pomos" aria-label="Pomodoro progress">
+    <div class="pomo-dot" id="dot-0"></div>
+    <div class="pomo-dot" id="dot-1"></div>
+    <div class="pomo-dot" id="dot-2"></div>
+    <div class="pomo-dot" id="dot-3"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Sessions done</div>
+      <div class="stat-value" id="stat-sessions">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Focus time</div>
+      <div class="stat-value" id="stat-focus">0 min</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const MODES = {
+    pomodoro: { duration: 25 * 60, label: 'Focus time',   stroke: '#534AB7' },
+    short:    { duration:  5 * 60, label: 'Short break',  stroke: '#1D9E75' },
+    long:     { duration: 15 * 60, label: 'Long break',   stroke: '#378ADD' },
+  };
+
+  const CIRCUMFERENCE = 2 * Math.PI * 100; // ~628.3
+
+  let mode             = 'pomodoro';
+  let timeLeft         = MODES.pomodoro.duration;
+  let totalDuration    = MODES.pomodoro.duration;
+  let isRunning        = false;
+  let interval         = null;
+  let pomosCompleted   = 0;
+  let totalFocusSecs   = 0;
+
+  // ── Helpers ──────────────────────────────────────────────
+  function fmt(secs) {
+    const m = String(Math.floor(secs / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  function render() {
+    document.getElementById('time-display').textContent  = fmt(timeLeft);
+    document.getElementById('session-label').textContent = MODES[mode].label;
+    const pct = timeLeft / totalDuration;
+    document.getElementById('ring').style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+    document.title = fmt(timeLeft) + ' — Pomodoro';
+  }
+
+  function updateDots() {
+    const filled = pomosCompleted % 4;
+    for (let i = 0; i < 4; i++) {
+      document.getElementById('dot-' + i).classList.toggle('done', i < filled);
+    }
+  }
+
+  function updateStats() {
+    document.getElementById('stat-sessions').textContent = pomosCompleted;
+    document.getElementById('stat-focus').textContent    = Math.floor(totalFocusSecs / 60) + ' min';
+  }
+
+  // ── Mode switching ────────────────────────────────────────
+  function setMode(m) {
+    if (isRunning) return; // ignore clicks while running
+    mode = m;
+
+    ['pomodoro', 'short', 'long'].forEach(k => {
+      document.getElementById('tab-' + k).classList.toggle('active', k === m);
+    });
+
+    const cfg = MODES[m];
+    timeLeft      = cfg.duration;
+    totalDuration = cfg.duration;
+
+    document.getElementById('ring').style.stroke         = cfg.stroke;
+    document.getElementById('btn-start').style.background = cfg.stroke;
+
+    render();
+  }
+
+  // ── Timer controls ────────────────────────────────────────
+  function toggleTimer() {
+    isRunning ? pauseTimer() : startTimer();
+  }
+
+  function startTimer() {
+    isRunning = true;
+    document.getElementById('play-icon').className = 'ti ti-player-pause';
+    interval = setInterval(tick, 1000);
+  }
+
+  function pauseTimer() {
+    isRunning = false;
+    document.getElementById('play-icon').className = 'ti ti-player-play';
+    clearInterval(interval);
+  }
+
+  function resetTimer() {
+    pauseTimer();
+    timeLeft = totalDuration;
+    render();
+  }
+
+  function tick() {
+    if (timeLeft <= 0) {
+      sessionComplete();
+      return;
+    }
+    if (mode === 'pomodoro') totalFocusSecs++;
+    timeLeft--;
+    render();
+  }
+
+  // ── Session lifecycle ─────────────────────────────────────
+  function sessionComplete() {
+    pauseTimer();
+    timeLeft = 0;
+    render();
+
+    if (mode === 'pomodoro') {
+      pomosCompleted++;
+      updateDots();
+      updateStats();
+    }
+
+    // Brief pause before auto-switching to next mode
+    setTimeout(() => {
+      if (mode === 'pomodoro') {
+        setMode(pomosCompleted % 4 === 0 ? 'long' : 'short');
+      } else {
+        setMode('pomodoro');
+      }
+    }, 800);
+  }
+
+  function skipSession() {
+    pauseTimer();
+    sessionComplete();
+  }
+
+  // ── Init ──────────────────────────────────────────────────
+  render();
+</script>
+
+</body>
+</html>
